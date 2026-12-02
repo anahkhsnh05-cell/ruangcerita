@@ -3046,6 +3046,7 @@
       signOut
     } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
     import {
+      initializeFirestore,
       getFirestore,
       doc,
       getDoc,
@@ -3089,9 +3090,18 @@
 
     const app = initializeApp(FIREBASE_CONFIG);
     const auth = getAuth(app);
-    const db = FIREBASE_CONFIG.firestoreDatabaseId
-      ? getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId)
-      : getFirestore(app);
+    let db;
+    try {
+      db = initializeFirestore(
+        app,
+        { experimentalAutoDetectLongPolling: true },
+        FIREBASE_CONFIG.firestoreDatabaseId || undefined
+      );
+    } catch (initErr) {
+      db = FIREBASE_CONFIG.firestoreDatabaseId
+        ? getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId)
+        : getFirestore(app);
+    }
 
     /* ========================================================================
        [2] ERROR HANDLER FIRESTORE & UJI KONEKSI AWAL
@@ -4120,11 +4130,13 @@
       if (state.currentUser && state.currentUser.emailVerified) {
         const path = 'reflection_entries/' + id;
         try {
-          await deleteDoc(doc(db, 'reflection_entries', id));
+          await runWithTokenRetry(function () {
+            return deleteDoc(doc(db, 'reflection_entries', id));
+          });
           showToast('Catatan refleksi dihapus dari akunmu.');
         } catch (error) {
           handleFirestoreError(error, OperationType.DELETE, path);
-          showToast('Gagal menghapus catatan refleksi.', 'error');
+          showToast(formatSaveError(error, 'Gagal menghapus catatan refleksi.'), 'error');
         }
       } else {
         state.reflections = state.reflections.filter(function (item) { return item.id !== id; });
@@ -4224,14 +4236,16 @@
       el.confirmClearBox.classList.remove('is-open');
       if (state.currentUser && state.currentUser.emailVerified) {
         try {
-          const promises = state.reflections.map(function (entry) {
-            return deleteDoc(doc(db, 'reflection_entries', entry.id));
+          await runWithTokenRetry(function () {
+            const promises = state.reflections.map(function (entry) {
+              return deleteDoc(doc(db, 'reflection_entries', entry.id));
+            });
+            return Promise.all(promises);
           });
-          await Promise.all(promises);
           showToast('Seluruh catatan refleksi di akunmu telah dihapus.');
         } catch (error) {
           handleFirestoreError(error, OperationType.DELETE, 'reflection_entries');
-          showToast('Sebagian catatan gagal dihapus.', 'error');
+          showToast(formatSaveError(error, 'Sebagian catatan gagal dihapus.'), 'error');
         }
       } else {
         state.reflections = [];
