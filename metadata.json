@@ -1,0 +1,8 @@
+{
+  "name": "BK FRIENDLY — Ruang Tumbuh, Ruang Cerita, dan Ruang Mengenal Diri",
+  "description": "Platform layanan Bimbingan dan Konseling (BK) interaktif untuk siswa SMP kelas 7, 8, dan 9.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

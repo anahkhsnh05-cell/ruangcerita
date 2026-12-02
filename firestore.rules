@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ------------------------------------------------------------------------
+    // Global Helper Functions
+    // ------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'anahkhsnh05@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // ------------------------------------------------------------------------
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'kelas', 'nisn', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'kelas', 'nisn', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.kelas is string && data.kelas in ['Kelas 7', 'Kelas 8', 'Kelas 9', 'Guru BK'] &&
+        data.nisn is string && data.nisn.size() <= 30 &&
+        data.role is string && data.role in ['student', 'counselor'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultation(data) {
+      return data.keys().hasAll([
+          'studentUid', 'studentName', 'studentNisn', 'studentClass',
+          'category', 'message', 'status', 'counselorNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentUid', 'studentName', 'studentNisn', 'studentClass',
+          'category', 'message', 'status', 'counselorNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.studentUid is string && isValidId(data.studentUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.studentNisn is string && data.studentNisn.size() <= 30 &&
+        data.studentClass is string && data.studentClass in ['Kelas 7', 'Kelas 8', 'Kelas 9'] &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 100 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 3000 &&
+        data.status is string && data.status in ['Menunggu', 'Sedang Diproses', 'Selesai'] &&
+        data.counselorNotes is string && data.counselorNotes.size() <= 3000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'targetClass', 'readTime', 'summary',
+          'paragraphs', 'tips', 'prompt', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'targetClass', 'readTime', 'summary',
+          'paragraphs', 'tips', 'prompt', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 150 &&
+        data.category is string && data.category in [
+          'Bimbingan Pribadi', 'Bimbingan Sosial', 'Bimbingan Belajar', 'Bimbingan Karier'
+        ] &&
+        data.targetClass is string && data.targetClass.size() >= 2 && data.targetClass.size() <= 40 &&
+        data.readTime is string && data.readTime.size() >= 2 && data.readTime.size() <= 30 &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+        data.paragraphs is list && data.paragraphs.size() >= 1 && data.paragraphs.size() <= 10 &&
+        data.paragraphs[0] is string && data.paragraphs[0].size() >= 10 && data.paragraphs[0].size() <= 2000 &&
+        data.tips is list && data.tips.size() >= 1 && data.tips.size() <= 10 &&
+        data.tips[0] is string && data.tips[0].size() >= 5 && data.tips[0].size() <= 500 &&
+        data.prompt is string && data.prompt.size() >= 5 && data.prompt.size() <= 300 &&
+        data.authorUid is string && isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReflectionEntry(data) {
+      return data.keys().hasAll([
+          'studentUid', 'mood', 'prompt', 'diri', 'teman', 'belajar', 'bebas', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentUid', 'mood', 'prompt', 'diri', 'teman', 'belajar', 'bebas', 'createdAt'
+        ]) &&
+        data.studentUid is string && isValidId(data.studentUid) &&
+        data.mood is string && data.mood in ['Tenang', 'Senang', 'Bersemangat', 'Lelah', 'Cemas', 'Bingung'] &&
+        data.prompt is string && data.prompt.size() <= 300 &&
+        data.diri is string && data.diri.size() <= 2000 &&
+        data.teman is string && data.teman.size() <= 2000 &&
+        data.belajar is string && data.belajar.size() <= 2000 &&
+        data.bebas is string && data.bebas.size() <= 3000 &&
+        data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------------
+
+    // 1. Admins (Guru BK authorized registry)
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming(), adminId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 2. Users (PII Isolated: Only Owner or Admin can read; Student cannot escalate role)
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        (
+          isOwner(userId) &&
+          incoming().role == 'student' &&
+          incoming().kelas in ['Kelas 7', 'Kelas 8', 'Kelas 9'] &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        ) || (
+          isAdmin() &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        (
+          isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kelas', 'nisn', 'updatedAt'])
+        ) || (
+          isAdmin() &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kelas', 'nisn', 'role', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Consultations (Confidential: Student sees own only; Guru BK manages all)
+    match /consultations/{consultationId} {
+      allow get: if isVerified() && isValidId(consultationId) && (
+        existing().studentUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerified() && (
+        existing().studentUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified() && isValidId(consultationId) && isValidConsultation(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().status == 'Menunggu' &&
+        incoming().counselorNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(consultationId) && isValidConsultation(incoming()) &&
+        isAdmin() &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counselorNotes', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(consultationId) && isAdmin();
+    }
+
+    // 4. Materials (Publicly readable educational content; writable only by Guru BK)
+    match /materials/{materialId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'targetClass', 'readTime', 'summary',
+          'paragraphs', 'tips', 'prompt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    // 5. Reflection Entries (Strictly private to the owning student)
+    match /reflection_entries/{entryId} {
+      allow get: if isVerified() && isValidId(entryId) && existing().studentUid == request.auth.uid;
+      allow list: if isVerified() && existing().studentUid == request.auth.uid;
+      allow create: if isVerified() && isValidId(entryId) && isValidReflectionEntry(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(entryId) && existing().studentUid == request.auth.uid;
+    }
+  }
+}

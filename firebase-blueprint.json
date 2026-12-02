@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Guru BK (counselor/admin) registry entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Minimal profile for registered Siswa or Guru BK.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "kelas": {
+          "type": "string",
+          "enum": ["Kelas 7", "Kelas 8", "Kelas 9", "Guru BK"]
+        },
+        "nisn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "counselor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "kelas", "role", "createdAt", "updatedAt"]
+    },
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Confidential counseling submission from a student to Guru BK.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "studentNisn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "studentClass": {
+          "type": "string",
+          "enum": ["Kelas 7", "Kelas 8", "Kelas 9"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu", "Sedang Diproses", "Selesai"]
+        },
+        "counselorNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentNisn",
+        "studentClass",
+        "category",
+        "message",
+        "status",
+        "counselorNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "BK learning material managed by Guru BK and visible to students.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Bimbingan Pribadi",
+            "Bimbingan Sosial",
+            "Bimbingan Belajar",
+            "Bimbingan Karier"
+          ]
+        },
+        "targetClass": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "readTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "paragraphs": {
+          "type": "array"
+        },
+        "tips": {
+          "type": "array"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "targetClass",
+        "readTime",
+        "summary",
+        "paragraphs",
+        "tips",
+        "prompt",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReflectionEntry": {
+      "title": "ReflectionEntry",
+      "description": "Private daily reflection entry belonging strictly to a single student.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["Tenang", "Senang", "Bersemangat", "Lelah", "Cemas", "Bingung"]
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "diri": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "teman": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "belajar": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "bebas": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["studentUid", "mood", "prompt", "diri", "teman", "belajar", "bebas", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Guru BK UID registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles for registered students and counselors."
+    },
+    "/consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/Consultation" },
+      "description": "Confidential student counseling submissions and counselor follow-up."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "BK learning materials managed by Guru BK."
+    },
+    "/reflection_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ReflectionEntry" },
+      "description": "Private daily reflection journal entries owned by individual students."
+    }
+  }
+}
